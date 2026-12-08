@@ -39,16 +39,13 @@
 
   .debug { font:11px ui-monospace,monospace; color:#7a7a7a; }
 
-@keyframes hover{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-5px) rotate(1deg)}}
-.card[data-mode="grow"] .avatar{animation:hover 4s ease-in-out infinite;will-change:transform}
-@media (prefers-reduced-motion:reduce){.card[data-mode="grow"] .avatar{animation:none}}
 </style>
 </head>
 <body>
 
 <div class="col">
-  <h2>A · Star travels top → bottom</h2>
-  <p>Full-size star slides down the card as it scrolls through the viewport.</p>
+  <h2>Star follows the scroll</h2>
+  <p>Scroll inside the feed. The star eases down the card with a soft spring, trailing your scroll and settling.</p>
   <div class="feed" id="feedA">
     <div class="filler"></div><div class="filler"></div>
     <div class="card" data-mode="travel">
@@ -62,63 +59,29 @@
   <div class="debug" id="dbgA">progress 0.00</div>
 </div>
 
-<div class="col">
-  <h2>B · Star grows 30% → 100%</h2>
-  <p>Star starts at 30% size, anchored bottom-right, and scales up to fill the card area.</p>
-  <div class="feed" id="feedB">
-    <div class="filler"></div><div class="filler"></div>
-    <div class="card" data-mode="grow">
-      <div class="star"><svg viewBox="0 0 188 188" fill="none"><path opacity="0.2" d="M92.231 1.31566C81.3904 48.9121 69.0206 77.5781 1.37509 92.3844C-0.473523 92.79 -0.450678 95.3592 1.39794 95.7423C58.0203 107.101 78.9484 127.766 92.231 186.653C92.6418 188.479 95.2665 188.434 95.6317 186.608C106.609 132.071 127.971 106.402 186.579 95.6071C188.427 95.269 188.496 92.6774 186.647 92.2492C129.112 79.043 107.864 60.8337 95.6088 1.38326C95.2437 -0.442167 92.6191 -0.464679 92.2083 1.33822L92.231 1.31566ZM93.0527 124.386C89.675 109.873 78.1041 98.4691 63.4065 95.1113C62.3338 94.8634 62.3338 93.3534 63.4065 93.1281C78.1041 89.7927 89.6522 78.3669 93.0527 63.8536C93.3038 62.7944 94.8329 62.7944 95.0611 63.8536C98.4388 78.3669 110.01 89.7702 124.707 93.1281C125.78 93.376 125.78 94.8859 124.707 95.1113C110.01 98.4466 98.4616 109.873 95.0611 124.386C94.8101 125.445 93.2809 125.445 93.0527 124.386Z" fill="white"/></svg></div>
-      <div class="avatar"></div>
-      <h3>I’ve got a few date-night looks that’ll flatter your body type.<br><br>Let’s get you looking good.</h3>
-      <span class="btn">Talk to me →</span>
-    </div>
-    <div class="filler"></div><div class="filler"></div><div class="filler"></div>
-  </div>
-  <div class="debug" id="dbgB">progress 0.00</div>
-</div>
 
 <script>
-const clamp = (v,a=0,b=1) => Math.min(b, Math.max(a, v));
-const ease  = t => t*t*(3-2*t);           // smoothstep
-const MIN_SCALE = 0.3;
-const REST_Y = 277;                       // star's resting top in Figma (Card XL)                    // variant B start size (30%)
-
-function setup(feed, dbg) {
-  const card = feed.querySelector('.card');
-  const star = card.querySelector('.star');
-  const mode = card.dataset.mode;
-  let ticking = false;
-
-  function update() {
-    ticking = false;
-    const f = feed.getBoundingClientRect();
-    const c = card.getBoundingClientRect();
-    // 0 = card top just touching the feed bottom, 1 = card bottom just leaving the top
-    const p = clamp((f.bottom - c.top) / (f.height + c.height));
-    dbg.textContent = 'progress ' + p.toFixed(2);
-
-    const W = card.clientWidth, H = card.clientHeight, S = star.offsetWidth;
-
-    if (mode === 'travel') {
-      // top of card -> bottom of card (star partially clipped at both ends)
-      const y = -S * 0.5 + ease(p) * (REST_Y + S * 0.5);   // ends at Figma resting spot
-      star.style.transform = `translate3d(0, ${y}px, 0)`;
-    } else {
-      // grow: 30% -> 100%, anchored to the bottom-right of the card
-      const s = MIN_SCALE + (1 - MIN_SCALE) * ease(p);
-      const x = 0, y = REST_Y;                  // Figma resting position; scale from its centre
-      star.style.transformOrigin = '50% 50%';
-      star.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${s})`;
-    }
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const S=188,REST_Y=277,TOP_Y=-S*.5;
+const K=70,C=2*Math.sqrt(K)*.82;           // spring: slightly under-damped
+function setup(feed,dbg){
+  const card=feed.querySelector('.card'),star=card.querySelector('.star');
+  let target=0,pos=0,vel=0,last=performance.now(),running=false;
+  const readTarget=()=>{const f=feed.getBoundingClientRect(),c=card.getBoundingClientRect();
+    target=clamp((f.bottom-c.top)/(f.height+c.height));};
+  function frame(now){
+    const dt=Math.min(.032,(now-last)/1000);last=now;
+    vel+=(K*(target-pos)-C*vel)*dt;pos+=vel*dt;
+    const p=clamp(pos);
+    dbg.textContent='progress '+p.toFixed(2);
+    star.style.transform=`translate3d(0,${TOP_Y+p*(REST_Y-TOP_Y)}px,0)`;
+    if(Math.abs(target-pos)>.0005||Math.abs(vel)>.0005)requestAnimationFrame(frame);else running=false;
   }
-  const req = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
-  feed.addEventListener('scroll', req, { passive:true });
-  addEventListener('resize', req);
-  update();
+  const kick=()=>{readTarget();if(!running){running=true;last=performance.now();requestAnimationFrame(frame);}};
+  feed.addEventListener('scroll',kick,{passive:true});addEventListener('resize',kick);
+  readTarget();pos=target;kick();
 }
-setup(document.getElementById('feedA'), document.getElementById('dbgA'));
-setup(document.getElementById('feedB'), document.getElementById('dbgB'));
+setup(document.getElementById('feedA'),document.getElementById('dbgA'));
 </script>
 </body>
 </html>
