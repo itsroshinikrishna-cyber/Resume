@@ -4,36 +4,37 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Glance card – scroll-driven star</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500&display=swap" rel="stylesheet">
 <style>
   :root { --cream:#FBF0C8; --ink:#1b1b1b; }
   * { box-sizing:border-box; margin:0; }
-  body { background:#0c0c0c; color:#fff; font-family:Inter,system-ui,-apple-system,sans-serif;
+  body { background:#0c0c0c; color:#fff; font-family:Manrope,Inter,system-ui,-apple-system,sans-serif;
          display:flex; gap:48px; justify-content:center; padding:32px 16px; min-height:100vh; flex-wrap:wrap; }
   .col { display:flex; flex-direction:column; align-items:center; gap:14px; }
   .col h2 { font-size:15px; font-weight:600; letter-spacing:.02em; }
   .col p { font-size:12px; color:#999; max-width:300px; text-align:center; }
 
   /* phone feed (scroll container) */
-  .feed { width:340px; height:640px; overflow-y:auto; border-radius:32px; background:#000;
+  .feed { width:226px; height:640px; overflow-y:auto; border-radius:32px; background:#000;
           padding:16px; display:flex; flex-direction:column; gap:12px; scrollbar-width:none;
           border:1px solid #2a2a2a; }
   .feed::-webkit-scrollbar { display:none; }
-  .filler { flex:none; border-radius:24px; height:220px; background:#1f2a44; }
+  .filler { flex:none; border-radius:24px; height:220px; width:194px; background:#1f2a44; }
   .filler:nth-child(3n)   { background:#41634a; height:180px; }
   .filler:nth-child(3n+1) { background:#b79cf5; height:260px; }
 
   /* the card */
-  .card { position:relative; flex:none; width:100%; height:420px; border-radius:28px; overflow:hidden;
-          background:linear-gradient(180deg,#FBF0C8,#FAEBBE); color:var(--ink); padding:28px 22px; isolation:isolate; }
-  .avatar { width:44px; height:44px; border-radius:50%; margin-bottom:22px;
+  .card { position:relative; flex:none; width:194px; height:427px; border-radius:24px; overflow:hidden;
+          background:#FCF0CC; border:1px solid rgba(147,117,254,.1); color:#000; padding:0; isolation:isolate; }
+  .avatar { position:absolute; left:6px; top:42px; width:63px; height:63px; border-radius:50%;
             background:radial-gradient(circle at 35% 30%,#8b6bff,#3b1fc4); box-shadow:0 4px 10px #3b1fc455; }
-  .card h3 { font-weight:400; font-size:21px; line-height:1.35; margin-bottom:20px; }
-  .btn { display:inline-flex; gap:10px; align-items:center; padding:9px 16px; font-size:13px;
-         border:1.5px solid var(--ink); border-radius:999px; background:transparent; color:inherit; }
+  .card h3 { position:absolute; left:17px; top:114px; width:154px; font-weight:500; font-size:16px; line-height:24px; letter-spacing:.15px; }
+  .btn { position:absolute; left:15px; top:307px; height:25px; display:inline-flex; gap:10px; align-items:center; padding:0 11px 0 12px; font-size:11px; font-weight:500;
+         border:1px solid #000; border-radius:999px; background:transparent; color:inherit; }
 
   /* star layer */
   .star { position:absolute; z-index:-1; pointer-events:none; will-change:transform;
-          width:300px; height:300px; left:50%; margin-left:-150px; top:0;
+          width:188px; height:188px; left:51px; top:0;
           color:rgba(255,255,255,.32); }
   .star svg { width:100%; height:100%; display:block; }
 
@@ -77,7 +78,8 @@
 <script>
 const clamp = (v,a=0,b=1) => Math.min(b, Math.max(a, v));
 const ease  = t => t*t*(3-2*t);           // smoothstep
-const MIN_SCALE = 0.3;                    // variant B start size (30%)
+const MIN_SCALE = 0.3;
+const REST_Y = 277;                       // star's resting top in Figma (Card XL)                    // variant B start size (30%)
 
 function setup(feed, dbg) {
   const card = feed.querySelector('.card');
@@ -97,13 +99,12 @@ function setup(feed, dbg) {
 
     if (mode === 'travel') {
       // top of card -> bottom of card (star partially clipped at both ends)
-      const y = -S * 0.55 + ease(p) * (H + S * 0.1);
+      const y = -S * 0.5 + ease(p) * (REST_Y + S * 0.5);   // ends at Figma resting spot
       star.style.transform = `translate3d(0, ${y}px, 0)`;
     } else {
       // grow: 30% -> 100%, anchored to the bottom-right of the card
       const s = MIN_SCALE + (1 - MIN_SCALE) * ease(p);
-      const ox = W * 0.62, oy = H * 0.78;        // star centre target
-      const x = ox - W / 2, y = oy - S / 2;
+      const x = 0, y = REST_Y;                  // Figma resting position; scale from its centre
       star.style.transformOrigin = '50% 50%';
       star.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${s})`;
     }
