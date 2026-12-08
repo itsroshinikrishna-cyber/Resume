@@ -14,10 +14,10 @@ Figma note: "The star needs to move from top to bottom as the user scrolls up."
 0 = card top just entering at the bottom of the viewport, 1 = card bottom just leaving the top. Driven by scroll position (not time); runs backwards when scrolling back.
 
 ## Star motion
-Star stays 188px. Its target `translateY` runs from `-94px` (half above the card) to the resting position (`277px`) as `p` goes 0 → 1 (through the ease below).
+Star stays 188px. Its target `translateY` runs from `-39px` (cropped by the top edge by the same 39px it is cropped by the bottom edge at rest) to the resting position (`277px`) as `p` goes 0 → 1 (through the ease below).
 
 ### Easing
-Simple ease-in-out on the scroll progress: `e = p*p*(3-2*p)` (smoothstep), then `translateY = -94 + e*(277+94)`. No spring or physics. Runs backwards when scrolling back.
+Simple ease-in-out on the scroll progress: `e = p*p*(3-2*p)` (smoothstep), then `translateY = -39 + e*(277+39)`. No spring or physics. Runs backwards when scrolling back.
 
 ## Implementation notes
 - Animate `transform` only (`translate3d`), `will-change: transform`; update in `requestAnimationFrame`, passive scroll listener.
