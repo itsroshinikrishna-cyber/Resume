@@ -16,29 +16,16 @@ h3{position:absolute;left:17px;top:114px;width:154px;font-weight:500;font-size:1
 .btn{position:absolute;left:15px;top:307px;height:25px;display:inline-flex;align-items:center;gap:10px;padding:0 11px 0 12px;font-size:11px;font-weight:500;border:1px solid #000;border-radius:30px}
 
 </style></head><body>
-<div class="col"><h2>Star follows the scroll</h2><p>The star eases down the card with a soft spring, so it trails the user’s scroll and settles, rather than snapping to it.</p>
+<div class="col"><h2>Star moves top → bottom</h2><p>The star eases down the card as the user scrolls. Loop shows scroll down, then back up.</p>
 <div class="card" id="a"><div class="star"><svg viewBox="0 0 188 188" fill="none"><path opacity="0.2" d="M92.231 1.31566C81.3904 48.9121 69.0206 77.5781 1.37509 92.3844C-0.473523 92.79 -0.450678 95.3592 1.39794 95.7423C58.0203 107.101 78.9484 127.766 92.231 186.653C92.6418 188.479 95.2665 188.434 95.6317 186.608C106.609 132.071 127.971 106.402 186.579 95.6071C188.427 95.269 188.496 92.6774 186.647 92.2492C129.112 79.043 107.864 60.8337 95.6088 1.38326C95.2437 -0.442167 92.6191 -0.464679 92.2083 1.33822L92.231 1.31566ZM93.0527 124.386C89.675 109.873 78.1041 98.4691 63.4065 95.1113C62.3338 94.8634 62.3338 93.3534 63.4065 93.1281C78.1041 89.7927 89.6522 78.3669 93.0527 63.8536C93.3038 62.7944 94.8329 62.7944 95.0611 63.8536C98.4388 78.3669 110.01 89.7702 124.707 93.1281C125.78 93.376 125.78 94.8859 124.707 95.1113C110.01 98.4466 98.4616 109.873 95.0611 124.386C94.8101 125.445 93.2809 125.445 93.0527 124.386Z" fill="white"/></svg></div><div class="avatar"></div><h3>I’ve got a few date-night looks that’ll flatter your body type.<br><br>Let’s get you looking good.</h3><span class="btn">Talk to me →</span></div></div>
 <script>
-const S=188,REST_Y=277,TOP_Y=-S*.5,star=document.querySelector('.star');
-// Simulated scroll input (hidden): [targetProgress, durationMs, holdMs] — flick, pause, slow drag, flick, flick back
-const gestures=[[.38,520,350],[.58,1500,300],[.78,420,250],[1,650,900],[.55,480,300],[.12,900,500],[0,500,700]];
-const ease=t=>1-Math.pow(1-t,3);          // fast-in, soft finish – like a finger flick
-let g=0,from=0,start=performance.now(),target=0,pos=0,vel=0,last=start,holdUntil=0;
-const K=70,C=2*Math.sqrt(K)*.82;           // spring: slightly under-damped → tiny settle
-function input(now){
-  const [to,dur,hold]=gestures[g];
-  const t=Math.min(1,(now-start)/dur);
-  target=from+(to-from)*ease(t);
-  if(t>=1){ if(!holdUntil)holdUntil=now+hold;
-    if(now>=holdUntil){from=to;g=(g+1)%gestures.length;start=now;holdUntil=0;} }
-}
-function frame(now){
-  const dt=Math.min(.032,(now-last)/1000);last=now;
-  input(now);
-  vel+=(K*(target-pos)-C*vel)*dt; pos+=vel*dt;      // spring follows the scroll position
-  const p=Math.max(0,Math.min(1,pos));
-  star.style.transform=`translate3d(0,${TOP_Y+p*(REST_Y-TOP_Y)}px,0)`;
-  requestAnimationFrame(frame);
-}
+const S=188,REST_Y=277,TOP_Y=-S*.5,DUR=2600,HOLD=600,star=document.querySelector('.star');
+const ease=t=>t*t*(3-2*t);                 // simple ease-in-out
+function prog(t){const m=t%(2*(DUR+HOLD));
+  if(m<DUR)return m/DUR; if(m<DUR+HOLD)return 1;
+  if(m<2*DUR+HOLD)return 1-(m-DUR-HOLD)/DUR; return 0;}
+function frame(t){
+  star.style.transform=`translate3d(0,${TOP_Y+ease(prog(t))*(REST_Y-TOP_Y)}px,0)`;
+  requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
 </script></body></html>

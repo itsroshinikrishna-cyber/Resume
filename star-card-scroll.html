@@ -44,8 +44,8 @@
 <body>
 
 <div class="col">
-  <h2>Star follows the scroll</h2>
-  <p>Scroll inside the feed. The star eases down the card with a soft spring, trailing your scroll and settling.</p>
+  <h2>Star moves top → bottom</h2>
+  <p>Scroll inside the feed. The star eases down the card as you scroll.</p>
   <div class="feed" id="feedA">
     <div class="filler"></div><div class="filler"></div>
     <div class="card" data-mode="travel">
@@ -62,24 +62,18 @@
 
 <script>
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const ease=t=>t*t*(3-2*t);                 // simple ease-in-out
 const S=188,REST_Y=277,TOP_Y=-S*.5;
-const K=70,C=2*Math.sqrt(K)*.82;           // spring: slightly under-damped
 function setup(feed,dbg){
   const card=feed.querySelector('.card'),star=card.querySelector('.star');
-  let target=0,pos=0,vel=0,last=performance.now(),running=false;
-  const readTarget=()=>{const f=feed.getBoundingClientRect(),c=card.getBoundingClientRect();
-    target=clamp((f.bottom-c.top)/(f.height+c.height));};
-  function frame(now){
-    const dt=Math.min(.032,(now-last)/1000);last=now;
-    vel+=(K*(target-pos)-C*vel)*dt;pos+=vel*dt;
-    const p=clamp(pos);
+  let ticking=false;
+  function update(){ticking=false;
+    const f=feed.getBoundingClientRect(),c=card.getBoundingClientRect();
+    const p=clamp((f.bottom-c.top)/(f.height+c.height));
     dbg.textContent='progress '+p.toFixed(2);
-    star.style.transform=`translate3d(0,${TOP_Y+p*(REST_Y-TOP_Y)}px,0)`;
-    if(Math.abs(target-pos)>.0005||Math.abs(vel)>.0005)requestAnimationFrame(frame);else running=false;
-  }
-  const kick=()=>{readTarget();if(!running){running=true;last=performance.now();requestAnimationFrame(frame);}};
-  feed.addEventListener('scroll',kick,{passive:true});addEventListener('resize',kick);
-  readTarget();pos=target;kick();
+    star.style.transform=`translate3d(0,${TOP_Y+ease(p)*(REST_Y-TOP_Y)}px,0)`;}
+  const req=()=>{if(!ticking){ticking=true;requestAnimationFrame(update);}};
+  feed.addEventListener('scroll',req,{passive:true});addEventListener('resize',req);update();
 }
 setup(document.getElementById('feedA'),document.getElementById('dbgA'));
 </script>
